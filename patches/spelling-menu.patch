@@ -1,0 +1,11 @@
+--- a/sw/source/uibase/docvw/edtwin.cxx
++++ b/sw/source/uibase/docvw/edtwin.cxx
+@@ -5875,7 +5875,7 @@
+                                 aROPopup.Execute(*this, aPixPos);
+                         }
+                     }
+-                    else if (!m_rView.ExecSpellPopup(aDocPos, rCEvt.IsMouseEvent()))
++                    else   // the page that holds the editor offers the spelling suggestions; the built-in spelling menu fails in a browser
+                         SfxDispatcher::ExecutePopup(this, &aPixPos);
+                 }
+                 else if (m_pApplyTempl->nUndo < rSh.GetDoc()->GetIDocumentUndoRedo().GetUndoActionCount())

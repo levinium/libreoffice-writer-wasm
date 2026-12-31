@@ -27,4 +27,5 @@ wait $pid || code=$?; ccache -s | head -12; df -h /
 [ $code = 0 ] || { grep -nE 'error:|Error [0-9]+|Killed|undefined symbol' ~/build.log | tail -40; tail -n 60 ~/build.log; exit $code; }
 out=~/engine; mkdir -p $out; cp workdir/installation/LibreOffice/emscripten/soffice.{js,wasm,data,data.js.metadata} $out/
 cp COPYING.MPL $out/LICENSE-LibreOffice.txt 2>/dev/null || cp COPYING* $out/; cp ~/qt5-LICENSE.GPL3 $out/LICENSE-Qt.txt 2>/dev/null || true; cp autogen.input "$here/versions.env" $out/
+bash "$here/extras.sh" $out ~/lo/dictionaries/en
 cd $out; ls -l; for f in soffice.js soffice.wasm soffice.data; do brotli -q 11 -w 24 --rm "$f" & done; wait; sha256sum * > SHA256.txt; cat SHA256.txt; ls -l
