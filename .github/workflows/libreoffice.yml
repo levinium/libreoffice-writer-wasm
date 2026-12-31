@@ -1,0 +1,57 @@
+# One stretch of the LibreOffice build. GitHub stops a job after six hours, so build.yml calls this again until it is done.
+name: LibreOffice
+on:
+  workflow_call:
+    outputs:
+      done:
+        value: ${{ jobs.lo.outputs.done }}
+jobs:
+  lo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.build.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/emsdk
+            ~/qt-install
+            ~/qt5-LICENSE.GPL3
+          key: qt-${{ hashFiles('versions.env', 'qt.sh') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/ccache
+            ~/external
+          key: lo-none
+          restore-keys: lo-${{ hashFiles('versions.env', 'qt.sh') }}-
+      - run: bash tools.sh lo
+      - id: build
+        run: |
+          echo "stamp=$(date +%s)" >> "$GITHUB_OUTPUT"
+          code=0; bash libreoffice.sh 285 || code=$?
+          if [ $code = 0 ]; then echo done=true >> "$GITHUB_OUTPUT"; elif [ $code = 75 ]; then echo done=false >> "$GITHUB_OUTPUT"; else exit $code; fi
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/ccache
+            ~/external
+          key: lo-${{ hashFiles('versions.env', 'qt.sh') }}-${{ github.run_id }}-${{ steps.build.outputs.stamp }}
+      - if: steps.build.outputs.done == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine
+          path: ~/engine
+          compression-level: 0
+          retention-days: 14
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-${{ github.run_attempt }}
+          path: ~/build.log
+          retention-days: 5
+          overwrite: true

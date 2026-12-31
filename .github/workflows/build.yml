@@ -1,0 +1,33 @@
+name: Build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: build
+jobs:
+  qt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - id: have
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/emsdk
+            ~/qt-install
+            ~/qt5-LICENSE.GPL3
+          key: qt-${{ hashFiles('versions.env', 'qt.sh') }}
+      - if: steps.have.outputs.cache-hit != 'true'
+        run: bash tools.sh && bash qt.sh
+  first:
+    needs: qt
+    uses: ./.github/workflows/libreoffice.yml
+  second:
+    needs: first
+    if: needs.first.outputs.done == 'false'
+    uses: ./.github/workflows/libreoffice.yml
+  third:
+    needs: second
+    if: needs.second.outputs.done == 'false'
+    uses: ./.github/workflows/libreoffice.yml
